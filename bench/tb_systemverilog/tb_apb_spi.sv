@@ -85,16 +85,15 @@ module tb_apb_spi #() ();
         $dumpvars(0, i_dut);
         $display("\n\t###TESTING###");
         #50us;
-        fork
+            fork
+            i_sd_card.insert_card();
             i_vip.init();
-            i_sd_card.powerup();
-        join
+            join_any
+        
         /*INIT PHASES*/
         for(int i = 0; i< 5; i++) begin
             fork
-                i_sd_card.miso_generate();
-                i_sd_card.detect_CMD_and_CRC();
-                i_vip.CMD(cmd_num[i]);
+            i_vip.CMD(cmd_num[i]);
             join
             
             //if the cmd executed is ACMD41 and card responded busy, loop back to cmd55
@@ -110,19 +109,18 @@ module tb_apb_spi #() ();
                 //CMD24 write random data to the image
                 fork
                     $display("TEST %0d: WRITE RANDOM DATA",i);
-                    i_sd_card.miso_generate();
-                    i_sd_card.detect_CMD_and_CRC();
                     i_vip.CMD(cmd_num[6]);
-                join
+                join_any
+                    wait(i_sd_card.rsp);
+                    wait(!i_sd_card.rsp);
 
                 //CMD17 read if the written random data was stored correctly
                 fork
                     $display("TEST %0d: READ RANDOM DATA",i);
-                    i_sd_card.miso_generate();
-                    i_sd_card.detect_CMD_and_CRC();
                     i_vip.CMD(cmd_num[5]);
-                join
-
+                join_any
+                    wait(i_sd_card.rsp);
+                    wait(!i_sd_card.rsp);
         end
 
         //END SIMULATION
