@@ -107,20 +107,14 @@ module tb_apb_spi #() ();
         /* READ/WRITE TESTS */
         for (int i = 0; i < RW_test_amount; i++)begin
                 //CMD24 write random data to the image
-                fork
                     $display("TEST %0d: WRITE RANDOM DATA",i);
                     i_vip.CMD(cmd_num[6]);
-                join_any
-                    wait(i_sd_card.rsp);
-                    wait(!i_sd_card.rsp);
+                
 
                 //CMD17 read if the written random data was stored correctly
-                fork
                     $display("TEST %0d: READ RANDOM DATA",i);
                     i_vip.CMD(cmd_num[5]);
-                join_any
-                    wait(i_sd_card.rsp);
-                    wait(!i_sd_card.rsp);
+                
         end
 
         //END SIMULATION
