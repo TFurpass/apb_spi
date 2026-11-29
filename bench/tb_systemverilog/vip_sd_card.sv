@@ -20,9 +20,11 @@ module vip_sd_card #(
         fd = $fopen("sdcard.img", "r");
         if (fd == 0) begin
         $display("Failed to open the SD-card image!");
-        //$finish;
-        end else 
+        $finish;
+        end else begin
             $fclose(fd);
+        end
+
     end
 
 
@@ -65,10 +67,11 @@ module vip_sd_card #(
     logic [4:0] init_cmd_checklist = 0;
     logic [7:0] counter;
     logic [47:0] data_packet;
+    int bytes_read;
 
     // when CRC is detected, rsp is asserted to enable response.
     bit rsp = 0;
-
+    bit is_powerup_ok = 0;
     logic miso_line;
     logic [39:0] tx;
     // flag to test how driver handles when card is not immediattely ready after acmd41
@@ -78,9 +81,24 @@ module vip_sd_card #(
 
     // "task reaches end" flags for debugging
     bit miso_gen_end_flag, cmd_crc_check_end_flag;
+    logic done;
+    // Starts emulating sd behaviour from top tb, until top-level simulation ends.
+    task automatic insert_card();
+
+        if (is_powerup_ok != 1) begin
+            powerup();
+        end
+
+        forever begin
+            fork
+                detect_CMD_and_CRC();
+                miso_generate();
+            join   
+        end
+    endtask
 
 
-        logic [7:0] cycle_cnt = 0;
+    logic [7:0] cycle_cnt = 0;
     // does not take into account interruptions in sclk
     task automatic powerup();
     $display("\tSD-CARD powerup start");
@@ -93,6 +111,7 @@ module vip_sd_card #(
             @(posedge sclk);
         end
         $display("\tSD-CARD: powerup finished correctly, CMD0 can be sent.");
+        is_powerup_ok = 1;
     endtask
 
     task automatic cmd_checklist(cmd_num cmd);
@@ -168,7 +187,7 @@ module vip_sd_card #(
         end
     endtask
 
-    task automatic miso_generate();
+    task  miso_generate();
         miso_gen_end_flag = 0;
         do begin
             if(~rsp) begin
@@ -182,11 +201,10 @@ module vip_sd_card #(
                 //Send token
                 send_byte(8'hFE);
                 $display("SD-CARD: TOKEN SENT!\n");
-
                 //Read image
                 fd = $fopen("sdcard.img", "r");
                 if(fd!=0)begin
-                    $fread(sector_buf,fd);
+                    bytes_read=$fread(sector_buf,fd);
                     $fclose(fd);
                 end
 
