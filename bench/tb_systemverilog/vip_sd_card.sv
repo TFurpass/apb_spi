@@ -75,7 +75,7 @@ module vip_sd_card #(
     logic miso_line;
     logic [39:0] tx;
     // flag to test how driver handles when card is not immediattely ready after acmd41
-    bit acmd_loop = 1; // 1 = OFF
+    bit acmd_loop = 0; // 1 = OFF 0 = ON
     // counter for testing whether driver gets stuck looping ACMD41
     logic[3:0] forever_loop = 0;
 
